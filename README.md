@@ -1,36 +1,27 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Repo Release Agent（本地仓库巡检与发布助手）
 
-## Getting Started
+基于 **Next.js App Router + TypeScript + Vercel AI SDK + MCP** 构建的工程化 AI Agent 演示项目。通过组合本地专用巡检工具、标准 MCP Server 文件读取能力以及 Human-in-the-Loop 人工审批中断机制，实现安全可控的代码仓库发版前评估与发布闭环。
 
-First, run the development server:
+## 核心架构特性
+
+1. **多步工具编排与流式 UI（Streaming + Generative UI）**
+   - 使用 `streamText` + `useChat` 实现多阶段 Part 级流式渲染，实时展示文本流与工具调用生命周期。
+   - 内置 `checkGitStatus`（分支、未提交变更、提交历史）与 `inspectPackageJson`（版本、构建脚本、多锁文件冲突检测）专用巡检工具及对应状态卡片。
+2. **标准 MCP 协议接入（Model Context Protocol）**
+   - 通过 `@ai-sdk/mcp` 与 `StdioClientTransport` 挂载 `@modelcontextprotocol/server-filesystem`（权限收敛至当前仓库目录），动态发现并调用跨文件检索与阅读工具。
+3. **Human-in-the-Loop（人工确认中断风控）**
+   - 对敏感的发版打 Tag 动作设计无服务端 `execute` 的拦截工具 `prepareReleaseTag`，触发后自动挂起推理流并在前端渲染可编辑审批单，经开发者确认或驳回后通过 `addToolOutput` 回传决策并续接对话。
+
+## 本地运行
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+# 1. 安装依赖
+pnpm install
+
+# 2. 配置环境变量
+cp .env.example .env.local
+# 填入你的 GOOGLE_GENERATIVE_AI_API_KEY
+
+# 3. 启动开发服务器
 pnpm dev
-# or
-bun dev
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

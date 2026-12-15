@@ -22,6 +22,7 @@ export const repoTools = {
         .default('.')
         .describe('本地仓库目录路径，默认为当前项目根目录 "."'),
     }),
+    
     execute: async ({ repoPath }) => {
       const targetDir = path.resolve(process.cwd(), repoPath);
 
@@ -45,6 +46,28 @@ export const repoTools = {
         recentCommits,
       };
     },
+    
+  }),
+
+  prepareReleaseTag: tool({
+    description:
+      '当仓库巡检通过、准备执行正式发版（打 Git Tag 与发布版本）时调用。此工具会挂起并向开发者展示人工审批卡片，等待确认后才输出最终发布指令。',
+    inputSchema: z.object({
+      version: z
+        .string()
+        .describe('建议发布的语义化版本号，例如 v1.0.0 或 v0.2.0'),
+      targetBranch: z
+        .string()
+        .default('main')
+        .describe('计划打 Tag 的目标分支'),
+      releaseNotes: z
+        .string()
+        .describe('根据近期提交记录总结的本次发版变更摘要'),
+      riskLevel: z
+        .enum(['low', 'medium', 'high'])
+        .describe('基于当前仓库巡检结果评估的综合发版风险等级'),
+    }),
+    // 注意：此处故意省略 execute，触发 Human-in-the-Loop 前端人工拦截
   }),
 
   inspectPackageJson: tool({

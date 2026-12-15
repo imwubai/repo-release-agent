@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useChat } from "@ai-sdk/react";
+import { lastAssistantMessageIsCompleteWithToolCalls } from "ai";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -12,10 +13,14 @@ import {
   PackageInspectCard,
   McpToolCard,
 } from "@/components/tool-cards";
+import { ReleaseApprovalCard } from "@/components/release-approval-card";
 
 export default function RepoAgentPage() {
   const [input, setInput] = useState("");
-  const { messages, sendMessage, status, error } = useChat();
+  const { messages, sendMessage, addToolOutput, status, error } = useChat({
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
+  });
+
   const isLoading = status === "submitted" || status === "streaming";
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -33,14 +38,14 @@ export default function RepoAgentPage() {
           <Terminal className="h-5 w-5" />
           <h1 className="text-base font-semibold">本地仓库巡检与发布助手</h1>
         </div>
-        <Badge variant="outline">Day 3 · MCP Server Connected</Badge>
+        <Badge variant="outline">Day 4 · MCP + HITL Ready</Badge>
       </header>
 
       <Card className="flex-1 space-y-4 overflow-y-auto p-4">
         {messages.length === 0 ? (
           <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-            试试输入：「帮我全面巡检一下当前项目仓库的 Git 状态和 package.json
-            配置」
+            试试输入：「帮我巡检当前仓库状态与配置，如果没有问题请准备打一个
+            v0.1.0 的发布审批单」
           </div>
         ) : (
           messages.map((m) => (
@@ -92,6 +97,31 @@ export default function RepoAgentPage() {
                     );
                   }
 
+                  if (part.type === "tool-prepareReleaseTag") {
+                    return (
+                      <ReleaseApprovalCard
+                        key={part.toolCallId || idx}
+                        state={part.state}
+                        input={part.input as never}
+                        output={part.output as never}
+                        onApprove={async (result) => {
+                          await addToolOutput({
+                            tool: "prepareReleaseTag",
+                            toolCallId: part.toolCallId,
+                            output: result,
+                          });
+                        }}
+                        onReject={async (result) => {
+                          await addToolOutput({
+                            tool: "prepareReleaseTag",
+                            toolCallId: part.toolCallId,
+                            output: result,
+                          });
+                        }}
+                      />
+                    );
+                  }
+
                   if (part.type === "dynamic-tool") {
                     return (
                       <McpToolCard
@@ -123,7 +153,7 @@ export default function RepoAgentPage() {
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="例如：检查当前仓库的 Git 状态和依赖配置，评估是否可以发版"
+          placeholder="例如：先巡检当前仓库，确认无误后发起 v0.1.0 发版审批"
           disabled={isLoading}
         />
         <Button type="submit" disabled={isLoading || !input.trim()}>

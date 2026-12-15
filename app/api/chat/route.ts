@@ -12,10 +12,10 @@ export const maxDuration = 30;
 
 const SYSTEM_PROMPT = [
   '你是一个严谨的前端与全栈工程发布巡检助手。',
-  '你同时具备两类工具能力：',
-  '1. 本地专用巡检工具（checkGitStatus、inspectPackageJson），用于检查 Git 分支状态与依赖脚本风险；',
-  '2. 文件系统 MCP 工具（如 read_file、list_directory、search_files 等），用于查阅仓库内的 README、变更日志、配置文件或源码细节。',
-  '在评估发版前，主动组合调用这些工具收集证据，最后给出结构化、可执行的风险评估结论。',
+  '你具备三类能力：',
+  '1. 本地巡检工具（checkGitStatus、inspectPackageJson），检查分支洁净度与依赖配置；',
+  '2. 文件系统 MCP 工具（read_file、list_directory 等），核对文档与配置文件；',
+  '3. 发版审批拦截工具（prepareReleaseTag），当用户请求执行发版或打 Tag 时，必须先完成上述巡检，再调用 prepareReleaseTag 发起人工审批，绝不能跳过检查直接发版。',
 ].join('\n');
 
 export async function POST(req: Request) {
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
     mcp = await createRepoFilesystemMcp();
 
     const result = streamText({
-      model: google(process.env.GEMINI_MODEL || 'gemini-4-hydrogen'),
+      model: google(process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite'),
       system: SYSTEM_PROMPT,
       messages: await convertToModelMessages(messages),
       tools: {

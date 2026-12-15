@@ -7,6 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Send, Terminal } from "lucide-react";
+import {
+  GitStatusCard,
+  PackageInspectCard,
+  McpToolCard,
+} from "@/components/tool-cards";
 
 export default function RepoAgentPage() {
   const [input, setInput] = useState("");
@@ -28,45 +33,89 @@ export default function RepoAgentPage() {
           <Terminal className="h-5 w-5" />
           <h1 className="text-base font-semibold">本地仓库巡检与发布助手</h1>
         </div>
-        <Badge variant="outline">Day 1 · Streaming Ready</Badge>
+        <Badge variant="outline">Day 3 · MCP Server Connected</Badge>
       </header>
-      {error ? (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-xs text-destructive">
-          请求失败：{error.message}
-        </div>
-      ) : null}
+
       <Card className="flex-1 space-y-4 overflow-y-auto p-4">
         {messages.length === 0 ? (
           <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-            输入指令测试流式交互，例如：「帮我梳理一次生产发版前需要检查哪些 Git
-            风险项」
+            试试输入：「帮我全面巡检一下当前项目仓库的 Git 状态和 package.json
+            配置」
           </div>
         ) : (
           messages.map((m) => (
             <div
               key={m.id}
-              className={`flex flex-col gap-1 ${
+              className={`flex flex-col gap-1.5 ${
                 m.role === "user" ? "items-end" : "items-start"
               }`}
             >
               <span className="text-xs text-muted-foreground">
                 {m.role === "user" ? "开发者" : "巡检助手"}
               </span>
-              <div
-                className={`max-w-[85%] rounded-lg px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
-                  m.role === "user"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-foreground"
-                }`}
-              >
-                {m.parts.map((part, idx) =>
-                  part.type === "text" ? (
-                    <span key={idx}>{part.text}</span>
-                  ) : null,
-                )}
+              <div className="w-full max-w-[85%] space-y-2">
+                {m.parts.map((part, idx) => {
+                  if (part.type === "text") {
+                    return (
+                      <div
+                        key={idx}
+                        className={`rounded-lg px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
+                          m.role === "user"
+                            ? "ml-auto w-fit bg-primary text-primary-foreground"
+                            : "bg-muted text-foreground"
+                        }`}
+                      >
+                        {part.text}
+                      </div>
+                    );
+                  }
+
+                  if (part.type === "tool-checkGitStatus") {
+                    return (
+                      <GitStatusCard
+                        key={part.toolCallId || idx}
+                        state={part.state}
+                        output={part.output as never}
+                        errorText={part.errorText}
+                      />
+                    );
+                  }
+
+                  if (part.type === "tool-inspectPackageJson") {
+                    return (
+                      <PackageInspectCard
+                        key={part.toolCallId || idx}
+                        state={part.state}
+                        output={part.output as never}
+                        errorText={part.errorText}
+                      />
+                    );
+                  }
+
+                  if (part.type === "dynamic-tool") {
+                    return (
+                      <McpToolCard
+                        key={part.toolCallId || idx}
+                        toolName={part.toolName}
+                        state={part.state}
+                        input={part.input}
+                        output={part.output}
+                        errorText={part.errorText}
+                      />
+                    );
+                  }
+
+                  return null;
+                })}
               </div>
             </div>
           ))
+        )}
+
+        {error && (
+          <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-xs text-destructive">
+            请求失败：{error.message}
+          </div>
         )}
       </Card>
 
@@ -74,7 +123,7 @@ export default function RepoAgentPage() {
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="输入巡检问题或测试指令..."
+          placeholder="例如：检查当前仓库的 Git 状态和依赖配置，评估是否可以发版"
           disabled={isLoading}
         />
         <Button type="submit" disabled={isLoading || !input.trim()}>

@@ -10,8 +10,10 @@
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.139",
+    "@ai-sdk/mcp": "^2.0.115",
     "@ai-sdk/react": "^4.0.201",
     "@base-ui/react": "^1.9.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "ai": "^7.1.5",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
